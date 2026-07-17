@@ -1,0 +1,17 @@
+# Certificates fetched/issued from step-ca during the demo (Part 2 / Extra).
+# These are ephemeral, host-generated at runtime, and re-created on every run.
+images/alice/certs/*
+images/bob/certs/*
+!images/alice/certs/.gitkeep
+!images/bob/certs/.gitkeep
+
+# step-ca state (PKI keys, config, database) generated on first boot of the
+# ca container. Delete/regenerate freely; also dropped by `docker compose down -v`.
+images/ca/*
+!images/ca/.gitkeep
+
+# Packet captures produced by Eve (tshark) during the exercise.
+*.pcap
+
+# OS/editor cruft
+.DS_Store

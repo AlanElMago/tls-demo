@@ -1,0 +1,71 @@
+services:
+
+  alice:
+    build: ./images/alice
+    image: alice:demo
+    container_name: alice
+    hostname: alice
+    networks:
+      - network1
+    volumes:
+      - ./images/alice/certs:/home/alice/certs
+    tty: true
+    stdin_open: true
+
+  eve:
+    build: ./images/eve
+    image: eve:demo
+    container_name: eve
+    hostname: eve
+    networks:
+      - network1
+    # dumpcap/tshark needs these to actually capture packets and set
+    # the interface to promiscuous mode; Docker doesn't grant them by default.
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    sysctls:
+      - net.ipv4.conf.all.forwarding=1
+    tty: true
+    stdin_open: true
+
+  bob:
+    build: ./images/bob
+    image: bob:demo
+    container_name: bob
+    hostname: bob
+    networks:
+      - network1   # so Alice can reach Bob, and Eve can sniff the traffic
+      - network2   # so Bob can reach the CA
+    depends_on:
+      - ca
+    volumes:
+      # Read-only view of the CA's data dir, so Bob can read root_ca.crt
+      # directly instead of copy-pasting the fingerprint from `docker logs`.
+      - ca-data:/ca-root:ro
+      - ./images/bob/certs:/home/bob/certs
+    tty: true
+    stdin_open: true
+
+  ca:
+    image: smallstep/step-ca
+    container_name: ca
+    hostname: ca
+    networks:
+      - network2
+    environment:
+      DOCKER_STEPCA_INIT_NAME: "DemoCA"
+      DOCKER_STEPCA_INIT_DNS_NAMES: "ca,localhost"
+      DOCKER_STEPCA_INIT_PROVISIONER_NAME: "admin"
+      DOCKER_STEPCA_INIT_PASSWORD: "democapassword"
+    volumes:
+      - ./images/ca:/home/step
+
+networks:
+  network1:
+    driver: bridge
+  network2:
+    driver: bridge
+
+volumes:
+  ca-data:
